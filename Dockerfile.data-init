@@ -1,0 +1,19 @@
+FROM apache/spark-py
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+USER root
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY src /app/src
+COPY config/mongodb-keyfile /etc/mongo-keyfile
+
+ENTRYPOINT ["bash", "-c", "\
+    echo 'Running MongoDB setup script...'; \
+    python3 -m src.database.mongodb_setup; \
+    echo 'Starting change stream consumer...'; \
+    python3 -m src.cdc.change_stream_consumer & \
+    echo 'Starting Spark streaming...'; \
+    python3 -m src.processing.spark_streaming \
+    "]
